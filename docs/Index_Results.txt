@@ -1,0 +1,206 @@
+INSERT 0 70000
+INSERT 0 45000
+INSERT 0 45000
+DROP INDEX
+DROP INDEX
+ANALYZE
+Equipment ready to lend, before
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3248.33..3253.54 rows=2084 width=74) (actual time=23.793..23.800 rows=1 loops=1)
+   Sort Key: e.asset_tag
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1000
+   ->  Hash Anti Join  (cost=2237.60..3133.45 rows=2084 width=74) (actual time=23.777..23.792 rows=1 loops=1)
+         Hash Cond: (e.equipment_id = mt.equipment_id)
+         Buffers: shared hit=1000
+         ->  Hash Join  (cost=2236.54..3106.07 rows=2084 width=78) (actual time=23.743..23.757 rows=2 loops=1)
+               Hash Cond: (e.location_id = sl.location_id)
+               Buffers: shared hit=999
+               ->  Hash Right Anti Join  (cost=2235.47..3091.80 rows=2084 width=64) (actual time=23.722..23.734 rows=2 loops=1)
+                     Hash Cond: (li.equipment_id = e.equipment_id)
+                     Buffers: shared hit=998
+                     ->  Seq Scan on loan_item li  (cost=0.00..650.08 rows=45000 width=4) (actual time=0.017..3.920 rows=45003 loops=1)
+                           Filter: (return_date IS NULL)
+                           Rows Removed by Filter: 5
+                           Buffers: shared hit=200
+                     ->  Hash  (cost=2162.55..2162.55 rows=5834 width=64) (actual time=16.480..16.483 rows=3 loops=1)
+                           Buckets: 8192  Batches: 1  Memory Usage: 65kB
+                           Buffers: shared hit=798
+                           ->  Hash Join  (cost=2.11..2162.55 rows=5834 width=64) (actual time=0.022..16.481 rows=3 loops=1)
+                                 Hash Cond: (e.department_id = d.department_id)
+                                 Buffers: shared hit=798
+                                 ->  Hash Join  (cost=1.06..2050.65 rows=17502 width=54) (actual time=0.011..16.468 rows=3 loops=1)
+                                       Hash Cond: (e.category_id = c.category_id)
+                                       Buffers: shared hit=797
+                                       ->  Seq Scan on equipment_item e  (cost=0.00..1671.11 rows=70007 width=50) (actual time=0.004..9.874 rows=70008 loops=1)
+                                             Filter: ((service_status)::text = 'in_service'::text)
+                                             Rows Removed by Filter: 1
+                                             Buffers: shared hit=796
+                                       ->  Hash  (cost=1.05..1.05 rows=1 width=12) (actual time=0.003..0.004 rows=1 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                             Buffers: shared hit=1
+                                             ->  Seq Scan on equipment_category c  (cost=0.00..1.05 rows=1 width=12) (actual time=0.002..0.003 rows=1 loops=1)
+                                                   Filter: ((category_name)::text = 'Camera'::text)
+                                                   Rows Removed by Filter: 3
+                                                   Buffers: shared hit=1
+                                 ->  Hash  (cost=1.04..1.04 rows=1 width=18) (actual time=0.008..0.008 rows=1 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=1
+                                       ->  Seq Scan on department d  (cost=0.00..1.04 rows=1 width=18) (actual time=0.006..0.006 rows=1 loops=1)
+                                             Filter: ((department_name)::text = 'Media Services'::text)
+                                             Rows Removed by Filter: 2
+                                             Buffers: shared hit=1
+               ->  Hash  (cost=1.03..1.03 rows=3 width=22) (actual time=0.013..0.013 rows=3 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on storage_location sl  (cost=0.00..1.03 rows=3 width=22) (actual time=0.008..0.009 rows=3 loops=1)
+                           Buffers: shared hit=1
+         ->  Hash  (cost=1.05..1.05 rows=1 width=4) (actual time=0.018..0.018 rows=1 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared hit=1
+               ->  Seq Scan on maintenance_ticket mt  (cost=0.00..1.05 rows=1 width=4) (actual time=0.013..0.014 rows=1 loops=1)
+                     Filter: (closed_date IS NULL)
+                     Rows Removed by Filter: 4
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=214
+ Planning Time: 1.063 ms
+ Execution Time: 23.855 ms
+(60 rows)
+
+Overdue equipment, before
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=868.23..868.24 rows=2 width=47) (actual time=3.943..3.946 rows=1 loops=1)
+   Sort Key: l.due_date, e.asset_tag
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=303
+   ->  Nested Loop  (cost=0.58..868.22 rows=2 width=47) (actual time=3.926..3.934 rows=1 loops=1)
+         Buffers: shared hit=303
+         ->  Nested Loop  (cost=0.29..867.42 rows=2 width=37) (actual time=3.913..3.920 rows=1 loops=1)
+               Buffers: shared hit=300
+               ->  Nested Loop  (cost=0.00..850.78 rows=2 width=37) (actual time=0.025..3.759 rows=4 loops=1)
+                     Join Filter: (s.student_id = l.student_id)
+                     Rows Removed by Join Filter: 16
+                     Buffers: shared hit=288
+                     ->  Seq Scan on student s  (cost=0.00..1.05 rows=5 width=33) (actual time=0.010..0.012 rows=5 loops=1)
+                           Buffers: shared hit=1
+                     ->  Materialize  (cost=0.00..849.59 rows=2 width=12) (actual time=0.003..0.747 rows=4 loops=5)
+                           Buffers: shared hit=287
+                           ->  Seq Scan on loan l  (cost=0.00..849.58 rows=2 width=12) (actual time=0.008..3.725 rows=4 loops=1)
+                                 Filter: (due_date < '2026-11-15'::date)
+                                 Rows Removed by Filter: 45002
+                                 Buffers: shared hit=287
+               ->  Index Scan using loan_item_pkey on loan_item li  (cost=0.29..8.31 rows=1 width=8) (actual time=0.038..0.038 rows=0 loops=4)
+                     Index Cond: (loan_id = l.loan_id)
+                     Filter: ((return_date IS NULL) OR (return_date > '2026-11-15'::date))
+                     Rows Removed by Filter: 1
+                     Buffers: shared hit=12
+         ->  Index Scan using equipment_item_pkey on equipment_item e  (cost=0.29..0.40 rows=1 width=14) (actual time=0.009..0.009 rows=1 loops=1)
+               Index Cond: (equipment_id = li.equipment_id)
+               Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=86
+ Planning Time: 1.763 ms
+ Execution Time: 3.991 ms
+(32 rows)
+
+CREATE INDEX
+CREATE INDEX
+Equipment ready to lend, after
+                                                                                        QUERY PLAN                                                                                        
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=2485.31..2490.52 rows=2084 width=74) (actual time=7.279..7.285 rows=1 loops=1)
+   Sort Key: e.asset_tag
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=207
+   ->  Hash Anti Join  (cost=1474.58..2370.42 rows=2084 width=74) (actual time=7.263..7.276 rows=1 loops=1)
+         Hash Cond: (e.equipment_id = mt.equipment_id)
+         Buffers: shared hit=207
+         ->  Hash Join  (cost=1473.52..2343.05 rows=2084 width=78) (actual time=7.249..7.262 rows=2 loops=1)
+               Hash Cond: (e.location_id = sl.location_id)
+               Buffers: shared hit=206
+               ->  Hash Right Anti Join  (cost=1472.45..2328.78 rows=2084 width=64) (actual time=7.228..7.239 rows=2 loops=1)
+                     Hash Cond: (li.equipment_id = e.equipment_id)
+                     Buffers: shared hit=205
+                     ->  Seq Scan on loan_item li  (cost=0.00..650.08 rows=45000 width=4) (actual time=0.005..3.956 rows=45003 loops=1)
+                           Filter: (return_date IS NULL)
+                           Rows Removed by Filter: 5
+                           Buffers: shared hit=200
+                     ->  Hash  (cost=1399.53..1399.53 rows=5834 width=64) (actual time=0.023..0.025 rows=3 loops=1)
+                           Buckets: 8192  Batches: 1  Memory Usage: 65kB
+                           Buffers: shared hit=5
+                           ->  Nested Loop  (cost=163.89..1399.53 rows=5834 width=64) (actual time=0.017..0.023 rows=3 loops=1)
+                                 Buffers: shared hit=5
+                                 ->  Seq Scan on department d  (cost=0.00..1.04 rows=1 width=18) (actual time=0.003..0.004 rows=1 loops=1)
+                                       Filter: ((department_name)::text = 'Media Services'::text)
+                                       Rows Removed by Filter: 2
+                                       Buffers: shared hit=1
+                                 ->  Nested Loop  (cost=163.89..1281.81 rows=11668 width=54) (actual time=0.012..0.015 rows=3 loops=1)
+                                       Buffers: shared hit=4
+                                       ->  Seq Scan on equipment_category c  (cost=0.00..1.05 rows=1 width=12) (actual time=0.001..0.003 rows=1 loops=1)
+                                             Filter: ((category_name)::text = 'Camera'::text)
+                                             Rows Removed by Filter: 3
+                                             Buffers: shared hit=1
+                                       ->  Bitmap Heap Scan on equipment_item e  (cost=163.89..1164.08 rows=11668 width=50) (actual time=0.009..0.010 rows=3 loops=1)
+                                             Recheck Cond: ((category_id = c.category_id) AND (department_id = d.department_id))
+                                             Filter: ((service_status)::text = 'in_service'::text)
+                                             Heap Blocks: exact=1
+                                             Buffers: shared hit=3
+                                             ->  Bitmap Index Scan on equipment_category_department_idx  (cost=0.00..160.97 rows=11668 width=0) (actual time=0.004..0.004 rows=3 loops=1)
+                                                   Index Cond: ((category_id = c.category_id) AND (department_id = d.department_id))
+                                                   Buffers: shared hit=2
+               ->  Hash  (cost=1.03..1.03 rows=3 width=22) (actual time=0.014..0.015 rows=3 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on storage_location sl  (cost=0.00..1.03 rows=3 width=22) (actual time=0.010..0.011 rows=3 loops=1)
+                           Buffers: shared hit=1
+         ->  Hash  (cost=1.05..1.05 rows=1 width=4) (actual time=0.008..0.008 rows=1 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared hit=1
+               ->  Seq Scan on maintenance_ticket mt  (cost=0.00..1.05 rows=1 width=4) (actual time=0.005..0.006 rows=1 loops=1)
+                     Filter: (closed_date IS NULL)
+                     Rows Removed by Filter: 4
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=53 read=4
+ Planning Time: 1.013 ms
+ Execution Time: 7.334 ms
+(56 rows)
+
+Overdue equipment, after
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=18.15..18.20 rows=2 width=47) (actual time=0.049..0.051 rows=1 loops=1)
+   Sort Key: l.due_date, e.asset_tag
+   Presorted Key: l.due_date
+   Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+   Buffers: shared hit=21 read=1
+   ->  Nested Loop  (cost=0.87..18.14 rows=1 width=47) (actual time=0.038..0.042 rows=1 loops=1)
+         Buffers: shared hit=21 read=1
+         ->  Nested Loop  (cost=0.58..17.74 rows=1 width=37) (actual time=0.035..0.039 rows=1 loops=1)
+               Buffers: shared hit=18 read=1
+               ->  Nested Loop  (cost=0.29..9.42 rows=1 width=37) (actual time=0.020..0.026 rows=4 loops=1)
+                     Join Filter: (s.student_id = l.student_id)
+                     Rows Removed by Join Filter: 3
+                     Buffers: shared hit=6 read=1
+                     ->  Index Scan using loan_due_date_idx on loan l  (cost=0.29..8.31 rows=1 width=12) (actual time=0.012..0.013 rows=4 loops=1)
+                           Index Cond: (due_date < '2026-11-15'::date)
+                           Buffers: shared hit=2 read=1
+                     ->  Seq Scan on student s  (cost=0.00..1.05 rows=5 width=33) (actual time=0.001..0.001 rows=2 loops=4)
+                           Buffers: shared hit=4
+               ->  Index Scan using loan_item_pkey on loan_item li  (cost=0.29..8.31 rows=1 width=8) (actual time=0.002..0.003 rows=0 loops=4)
+                     Index Cond: (loan_id = l.loan_id)
+                     Filter: ((return_date IS NULL) OR (return_date > '2026-11-15'::date))
+                     Rows Removed by Filter: 1
+                     Buffers: shared hit=12
+         ->  Index Scan using equipment_item_pkey on equipment_item e  (cost=0.29..0.40 rows=1 width=14) (actual time=0.002..0.002 rows=1 loops=1)
+               Index Cond: (equipment_id = li.equipment_id)
+               Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=45 read=3
+ Planning Time: 1.180 ms
+ Execution Time: 0.076 ms
+(30 rows)
+
